@@ -10,3 +10,7 @@ mygo_windows_*.syso
 *.pfx
 *.keystore
 mygo-update.key
+
+# The Seatkey fork is its own repository, added as a second directory.
+/seatkey/
+/.codegraph/
