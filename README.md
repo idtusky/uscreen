@@ -60,7 +60,8 @@ git push origin v0.1.0
 2. 在 macOS runner 上构建 **macOS Apple Silicon 版 .dmg**；
 3. 在 Ubuntu runner 上构建 **Windows amd64/arm64 安装器**（需 NSIS）；
 4. 在 Ubuntu runner 上构建 **Linux amd64/arm64** 归档与安装包；
-5. 把所有产物上传到草稿 Release，检查后手动发布。
+5. 在 Ubuntu runner 上用 **Android SDK + NDK** 构建 **Android APK/AAB**（未配置 `android.keystore`，使用调试签名）；
+6. 把所有产物上传到草稿 Release，检查后手动发布。
 
 ### 签名（正式分发前）
 
@@ -77,9 +78,8 @@ git push origin v0.1.0
 技术上可以构建 Android 应用：`mygo build -platform android` 会产出
 `dist/android/uscreen-<version>.apk` 和 `.aab`，沿用同一套 Go + Web 前端代码。
 
-需要 Android SDK、NDK 和 JDK 17+；没有配置 `android.keystore` 时使用调试签名
-（Google Play 不接受调试签名）。CI 默认没有包含 Android 构建，需要时可以在
-workflow 里加一个 job（setup-java + Android SDK/NDK）。
+需要 Android SDK、NDK 和 JDK 17+，Release 工作流已经包含 Android 构建（产物是 `dist/android/` 下的 `uscreen-<version>.apk` 和 `.aab`）。
+没有配置 `android.keystore` 时使用调试签名（Google Play 不接受调试签名），正式上架前在 `mygo.config.ts` 配置签名密钥。
 
 ## 目录
 
