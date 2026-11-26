@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # the draft release and its uploads
+
+jobs:
+  draft-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+          fi
+
+  build:
+    needs: draft-release
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-latest, platform: "darwin/arm64" }
+          - { name: Windows, os: ubuntu-latest, platform: "windows/amd64,windows/arm64", nsis: true }
+          - { name: Linux, os: ubuntu-latest, platform: "linux/amd64,linux/arm64" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Install NSIS, for the Windows installers
+        if: matrix.nsis
+        run: sudo apt-get update && sudo apt-get install -y nsis
+      - name: Build
+        run: bun run build -- -platform "${{ matrix.platform }}"
+      - name: Upload the artifacts to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          found=
+          while IFS= read -r -d '' file; do
+            echo "Uploading $file"
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber "$file"
+            found=1
+          done < <(find build -type f \( -name '*.dmg' -o -name '*setup*.exe' -o -name '*.tar.gz' -o -name '*.deb' -o -name '*.rpm' \) -print0)
+          if [ -z "$found" ]; then
+            echo "No artifacts were built" >&2
+            exit 1
+          fi

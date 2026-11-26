@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#03121f"/>
+      <stop offset="0.55" stop-color="#06374f"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0.55"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#22d3ee" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#22d3ee" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#22d3ee" fill-opacity="0.35"/>
+    </pattern>
+    <radialGradient id="fade" cx="0.5" cy="0.5" r="0.6">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="m"><rect width="1600" height="900" fill="url(#fade)"/></mask>
+    <filter id="blur"><feGaussianBlur stdDeviation="42"/></filter>
+    <filter id="glowline" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#dots)" mask="url(#m)"/>
+
+  <!-- drifting light -->
+  <circle cx="455" cy="525" r="490" fill="url(#glow)" filter="url(#blur)"/>
+  <circle cx="1035" cy="535" r="225" fill="url(#glow)" filter="url(#blur)" opacity="0.7"/>
+
+  <!-- beam -->
+  <g transform="rotate(-5 800 450)">
+    <rect x="-200" y="405" width="2000" height="2" fill="url(#beam)"/>
+    <rect x="-200" y="431" width="2000" height="1" fill="url(#beam)" opacity="0.6"/>
+  </g>
+
+  <!-- rings -->
+  <g transform="translate(1120 460)" filter="url(#glowline)">
+    <ellipse rx="377" ry="112" fill="none" stroke="#22d3ee" stroke-opacity="0.5" stroke-width="1.6"/>
+    <ellipse rx="335" ry="158" fill="none" stroke="#22d3ee" stroke-opacity="0.22" stroke-width="1"/>
+    <ellipse rx="405" ry="204" fill="none" stroke="#22d3ee" stroke-opacity="0.16" stroke-width="22" stroke-dasharray="2 14"/>
+  </g>
+
+  <!-- island label -->
+  <text x="96" y="120" fill="#22d3ee" fill-opacity="0.85" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="22" letter-spacing="6">USCREEN · 企业数字展厅</text>
+  <text x="1400" y="810" fill="#22d3ee" fill-opacity="0.5" font-family="SF Mono, Menlo, monospace" font-size="150" font-weight="700" text-anchor="end">02</text>
+</svg>
