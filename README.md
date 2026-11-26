@@ -78,7 +78,7 @@ git push origin v0.1.0
 技术上可以构建 Android 应用：`mygo build -platform android` 会产出
 `dist/android/uscreen-<version>.apk` 和 `.aab`，沿用同一套 Go + Web 前端代码。
 
-需要 Android SDK、NDK 和 JDK 17+，Release 工作流已经包含 Android 构建（产物是 `dist/android/` 下的 `uscreen-<version>.apk` 和 `.aab`）。
+需要 Android SDK、NDK 和 JDK 17+，Release 工作流已经包含 Android 构建（产物是 `build/android/` 下的 `uscreen-<version>.apk` 和 `.aab`）。
 没有配置 `android.keystore` 时使用调试签名（Google Play 不接受调试签名），正式上架前在 `mygo.config.ts` 配置签名密钥。
 
 ## 目录

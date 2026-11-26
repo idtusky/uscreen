@@ -90,7 +90,7 @@ jobs:
             echo "Uploading $file"
             gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber "$file"
             found=1
-          done < <(find dist/android -type f \( -name '*.apk' -o -name '*.aab' \) -print0)
+          done < <(find build/android -type f \( -name '*.apk' -o -name '*.aab' \) -print0)
           if [ -z "$found" ]; then
             echo "No Android packages were built" >&2
             exit 1
