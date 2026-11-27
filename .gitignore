@@ -14,3 +14,8 @@ mygo-update.key
 # The Seatkey fork is its own repository, added as a second directory.
 /seatkey/
 /.codegraph/
+
+# Licensing: the offline signing seed is a secret; activation caches are
+# machine-local.
+keys/private.seed
+.uscreen-license/

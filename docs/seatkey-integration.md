@@ -131,77 +131,104 @@ echo "E2E-PASS"
 
 ---
 
-## 3. uscreen 接入 seatkey
+## 3. uscreen 接入 seatkey（已落地）
 
-### 3.1 设计要点
+### 3.1 已实现的组件
 
-- 每个 kiosk 一台 = 一个 `device_id` = 占用许可证 1 个席位。多台展厅用
-  `max_devices ≥ 终端数` 的一张许可证，或每台一台独立许可证（按客户/网点分更便于管理）。
-- 生命周期与 seatkey 的「7 天在线宽限 + 365 天离线窗口」配合：
-  - **在线部署**（展厅有网）：启动/每 7 天 `validate`，缓存信封过期续期即可；
-  - **断网 kiosk**：部署时用 `offline-activate` 出的文件 + 吊销清单随包分发，365 天内无需回连；
-  - **吊销**：在线自动拉 `GET /v1/revocations`；离线靠管理员更新文件（下一步做自动刷新）。
-- license key 和 device_id 不写入 UI（全屏无人值守）：放部署机本地配置文件
-  （如 `resources/license.json`，打包时按客户替换），或首次部署用
-  `--license-key`/环境变量注入。Go 侧读取后调用 API，不用人敲。
+| 组件 | 作用 |
+|---|---|
+| `internal/license` | 验证核心：Envelope/Token、`EnsureValid`、吊销清单 `CheckRevocations`、在线激活/续期、缓存与回滚保护 |
+| `cmd/license` | 离线签发 CLI：`keygen` / `request` / `issue` / `verify` / `revoke` |
+| `cmd/deviceid` | 打印本机 `device_id`（第 4 节） |
+| `main.go` | 启动校验接入、`Licensing.Status()` 绑定、`LicenseStatus` 事件 |
+| `docs/seatkey-integration.md` | 本文档 |
 
-### 3.2 推荐接入结构（Go）
+格式与 seatkey **字节级互通**：`Envelope{payload, signature}`，Ed25519 签名覆盖 payload
+原始字节（无 JSON canonicalization）。验证端只依赖 `crypto/ed25519` + base64，不依赖
+seatkey 仓库或任何第三方包。
 
-在 uscreen 里新增 `internal/license`（阶段一自研授权原本就要建的目录，两者合并）：
+### 3.2 配置（环境变量）
 
-```go
-// 启动早期（main() 里 App.Run 之前或 WhenReady 第一步）执行：
-func main() {
-    // ... mygo.Bind(Showcase{}) 等
+| 变量 | 必填 | 说明 |
+|---|---|---|
+| `USCREEN_LICENSE_PUBKEY` | 是* | 服务端/签发方公钥（base64，`keys/public.pub` 的内容） |
+| `USCREEN_LICENSE_KEY` | 否 | 许可证号；设置后与令牌内的 license_key 对账 |
+| `USCREEN_LICENSE_SERVER` | 否 | seatkeyd 地址（在线模式）；与 `ACTIVATION` 二选一 |
+| `USCREEN_LICENSE_ACTIVATION` | 否 | 预置离线激活文件路径（离线模式） |
+| `USCREEN_LICENSE_DIR` | 否 | 缓存目录（默认 exe 同目录 `.uscreen-license`） |
+| `USCREEN_LICENSE_ENFORCE=1` | 否 | 开发模式下也强制校验 |
 
-    cfg, err := license.LoadConfig()          // 读 resources/license.json
-    if err != nil { log.Fatal(err) }          // kiosk 无许可配置就不启动
+*未配置公钥时：开发模式打印警告并放行；打包产物拒绝启动。
 
-    cli := license.NewClient(license.ClientOpts{
-        Server:   cfg.Server,                 // http://lic.example.com
-        LicenseKey: cfg.LicenseKey,
-        DeviceID:  deviceid.Machine(),        // 见第 4 节，跨平台指纹
-    })
-    if err := cli.EnsureValid(); err != nil { // 启动校验：激活/续期/验签
-        log.Fatalf("license invalid: %v", err)
-    }
-    // cli 里缓存了签名信封(Envelope) + 吊销清单(RevocationList)
-    // 给 Showcase 暴露状态事件: mygo.NewEvent[LicStatus]...
+启动校验顺序（`internal/license.EnsureValid`，与 seatkey 语义一致）：
 
-    mygo.App.Run()
-}
+```
+1. 有预置激活文件且无缓存 → 先载入并缓存
+2. 在线（配置了 SERVER）→ validate，失败再 activate；成功则刷新吊销清单
+   两者都失败 → 静默降级用本地缓存（缓存也没有才报错）
+3. 验签（公钥）
+4. license_key / device_id 与配置对账
+5. valid_until 过期检查（在线 7 天宽限 / 离线 365 天窗口）
+6. 吊销清单校验：本地文件（在线成功时已刷新）→ revoked_at > issued_at 命中则拒绝
 ```
 
-`EnsureValid` 的判定顺序（离线安全，不依赖网络）：
+### 3.3 离线激活：对接 seatkey 管理台的「Offline activation」面板
 
-```go
-1. 载入本地缓存 Envelope → 用内置公钥验签（crypto/ed25519）
-2. 载入本地 RevocationList（在线先尝试拉取新的一份）→ 验签
-3. license.CheckRevocations(pub, revEnv, tok)  // seatkey 同款语义：
-   //   条目 revoked_at > token.issued_at 且 license/device 命中 → 拒绝
-4. time.Now() <= tok.ValidUntil                  // 7 天宽限 / 365 天离线窗口
-5. 网络可达时调 /v1/validate 刷新信封并覆写缓存（失败静默，用缓存）
+管理台的流程（截图中的界面）是：
+
+1. 客户机生成请求 JSON：
+
+   ```bash
+   cd /path/to/uscreen
+   go run ./cmd/license request --key SEAT-XXXX-XXXX-XXXX-XXXX --name "展厅1号"
+   # {"device_id":"<本机指纹>","device_name":"展厅1号","license_key":"SEAT-..."}
+   ```
+
+2. 管理员打开 seatkey 管理台 → 许可证详情页 → **Offline activation** 面板 →
+   粘贴上面的 JSON → 「Generate signed activation file」。
+3. 把生成的文件拷到 kiosk（如 `activation.json`），然后：
+
+   ```bash
+   USCREEN_LICENSE_PUBKEY=<管理台 Settings 里的公钥> \
+   USCREEN_LICENSE_KEY=SEAT-XXXX-XXXX-XXXX-XXXX \
+   USCREEN_LICENSE_ACTIVATION=/path/to/activation.json \
+     ./uscreen
+   ```
+
+   或把文件放到可执行文件旁的 `resources/activation.json`，启动时自动发现。
+
+> 注意：管理台文案里的 "use forever" 是旧文案。离线令牌现在的有效期由签发时的
+> `valid_until` 决定（seatkey 默认 365 天，Settings 可配；uscreen 自签 CLI 用 `--days`），
+> 到期后需换发新文件。吊销通过签名的吊销清单生效（见 3.4）。
+
+### 3.4 吊销清单
+
+- 在线模式：启动时自动 `GET /v1/revocations`，验签后缓存（拒绝回滚到更旧的清单）。
+- 离线模式：管理员把管理台导出的 `revocations.json` 放到缓存目录
+  （`USCREEN_LICENSE_DIR`，默认 exe 旁 `.uscreen-license/revocations.json`）。
+- 判定：`revoked_at > token.issued_at` 且命中 license（`*`）或 device → 拒绝启动；
+  释放席位后重新激活的新令牌（issued_at 更晚）不受旧吊销影响。
+
+### 3.5 纯离线自签（不部署 seatkey 服务器）
+
+```bash
+cd /Users/huangke/source2027/uscreen
+go run ./cmd/license keygen                        # keys/private.seed（已 gitignore）+ keys/public.pub
+go run ./cmd/license issue \
+  --key SEAT-DEMO-0000-0001 --customer "Acme" --days 365 --out activation.json
+go run ./cmd/license verify --file activation.json # 自检
+go run ./cmd/license revoke --key SEAT-DEMO-0000-0001 --device <id> \
+  --out revocations.json                            # 需要时吊销
 ```
 
-验签与吊销语义直接复用 seatkey 的 Go 包
-（`internal/crypto`、`internal/license.CheckRevocations` 是纯函数无副作用，
-以 `replace` 方式 `go.mod replace github.com/Laaaaksh/seatkey => ../seatkey` 拉入
-或复制对应文件——阶段一自研授权本来就要写同一套逻辑，直接共用一份代码）。
+部署时只需把 `USCREEN_LICENSE_PUBKEY`（`keys/public.pub` 内容）与
+`activation.json` 一起带上；私钥 `keys/private.seed` 只留在签发机器上，永远不要提交。
 
-### 3.3 授权状态呈现（可选）
+### 3.6 状态呈现
 
-- 启动放行/拒绝已由 3.2 决定；展厅屏幕上可在角落显示小徽标（“Licensed · 席位 3/10”），
-  通过 `mygo.NewEvent[Status]` 推给前端。
-- 许可临近到期（如剩余 <14 天）在 ticker 里滚动提醒，防止在场馆运营期才发现过期。
-
-### 3.4 与阶段一自研授权的关系
-
-阶段一（Ed25519 签发 CLI + Go/TS 验证器）的校验流水线（先吊销文件、后激活令牌、
-签名覆盖原始字节）与 seatkey 完全一致，**吊销清单格式就是共用的一份规范**
-（`type: seatkey.revocation_list.v1`）。届时 Go 与前端 TS 验证器、seatkey 客户端、
-自研服务端四者互认。
-
----
+`main.go` 已绑定 `Licensing.Status()`（返回 license_key、product、device_id、offline、
+issued_at、valid_until、seats_max、seats_used）与 `LicenseStatus` 事件；前端可据此显示
+「已授权 / 席位 / 到期日」徽标，无需额外接口。
 
 ## 4. 设备 ID：跨平台获取
 

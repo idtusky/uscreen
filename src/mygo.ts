@@ -36,6 +36,18 @@ export interface Pulse {
   sync: number;
 }
 
+export interface Status {
+  license_key: string;
+  product: string;
+  device_id: string;
+  offline: boolean;
+  issued_at: string;
+  valid_until: string;
+  license_expires_at?: string;
+  seats_max: number;
+  seats_used: number;
+}
+
 // ---- Services ----
 
 /**
@@ -56,6 +68,19 @@ export const Showcase = {
   quit: bind<[], void>("Showcase.Quit", () => []),
 } as const;
 
+/**
+ * Licensing exposes the verified license to the page (a badge in the corner),
+ * and LicenseStatus pushes changes. Both are bound like any other backend
+ * method/event.
+ */
+export const Licensing = {
+  /**
+   * Status returns the verified license; the page shows "Licensed" with the
+   * seat count and expiry.
+   */
+  status: bind<[], Status>("Licensing.Status", () => []),
+} as const;
+
 // ---- Events ----
 
 /** Events sent by the Go side. Subscribe with `events.name.on(listener)`. */
@@ -65,4 +90,9 @@ export const events = {
    * live counters, and the sync rate of the show.
    */
   pulse: event<Pulse>("pulse"),
+  /**
+   * LicenseStatus is emitted when the license state changes (renewal, revoke,
+   * expiry); kiosks subscribe to update their badge without a full reload.
+   */
+  licenseStatus: event<Status>("license-status"),
 } as const;

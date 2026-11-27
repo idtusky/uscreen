@@ -84,14 +84,45 @@ git push origin v0.1.0
 ## 目录
 
 ```
-main.go                 窗口、五大领域数据、Pulse 实时事件
+main.go                 窗口、五大领域数据、Pulse 实时事件、启动授权校验
 src/main.ts             光球、详情弹层、图片/视频、键盘交互
 src/background.ts       Canvas 粒子背景
 src/style.css           全部视觉样式
 public/media/           演示图片（SVG）与视频（showcase.mp4）
 mygo.config.ts          应用名、标识符、版本、构建配置
+internal/license/       许可证验证（Ed25519 信封、吊销清单、在线/离线）
+internal/deviceid/      跨平台设备指纹（device_id）
+cmd/license/            离线签发 CLI（keygen / request / issue / verify / revoke）
+cmd/deviceid/           打印本机 device_id
 MYGO-DOCS.md            MyGo 官方文档索引与踩坑记录
+docs/seatkey-integration.md  seatkey 运行、验证与接入指南
 ```
+
+## 授权
+
+uscreen 启动时会校验许可证（Ed25519 签名信封 + 签名吊销清单）。两种签发来源共用同一种文件格式：
+
+```bash
+# 1) 生成本机设备 ID（填进许可证配置）
+go run ./cmd/deviceid
+
+# 2) 离线签发（不依赖服务器）
+go run ./cmd/license keygen                      # keys/private.seed + keys/public.pub
+go run ./cmd/license request --key SEAT-XXXX-XXXX-XXXX-XXXX   # 输出可粘贴进 seatkey 管理台的 JSON
+go run ./cmd/license issue   --key SEAT-XXXX-XXXX-XXXX-XXXX --out activation.json
+go run ./cmd/license verify  --file activation.json
+
+# 3) 部署机启动时：
+USCREEN_LICENSE_PUBKEY=<keys/public.pub 的 base64> \
+USCREEN_LICENSE_KEY=SEAT-XXXX-XXXX-XXXX-XXXX \
+USCREEN_LICENSE_ACTIVATION=activation.json \
+  ./uscreen
+```
+
+在线模式（seatkeyd）只需把 `USCREEN_LICENSE_ACTIVATION` 换成 `USCREEN_LICENSE_SERVER=http://seatkeyd:8080`，启动时激活/续期、7 天宽限、自动拉取吊销清单。
+详细说明（含 seatkey 管理台 Offline activation 面板的对接）见 [docs/seatkey-integration.md](docs/seatkey-integration.md)。
+
+开发模式下未配置许可证会打印警告并放行；打包产物未配置则拒绝启动（可用 `USCREEN_LICENSE_ENFORCE=1` 在开发时强制校验）。
 
 ## 替换素材
 

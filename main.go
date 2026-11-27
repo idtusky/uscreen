@@ -1,11 +1,17 @@
 package main
 
 import (
+	"errors"
 	"log"
 	"math"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/egoist/mygo"
+
+	"uscreen/internal/deviceid"
+	"uscreen/internal/license"
 )
 
 // Domain is one of the business areas the showcase presents, shown as a
@@ -163,8 +169,85 @@ func weekdayCN(d time.Weekday) string {
 	return [...]string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"}[d]
 }
 
+// Licensing exposes the verified license to the page (a badge in the corner),
+// and LicenseStatus pushes changes. Both are bound like any other backend
+// method/event.
+type Licensing struct{ status license.Status }
+
+// Status returns the verified license; the page shows "Licensed" with the
+// seat count and expiry.
+func (l Licensing) Status() license.Status { return l.status }
+
+// LicenseStatus is emitted when the license state changes (renewal, revoke,
+// expiry); kiosks subscribe to update their badge without a full reload.
+var LicenseStatus = mygo.NewEvent[license.Status]("license-status")
+
+// ensureLicense runs the startup check. With USCREEN_LICENSE_PUBKEY and an
+// activation source (online server or a pre-placed offline file) it enforces
+// the license. Without any configuration it only runs in development:
+// packaged builds refuse to start unlicensed.
+func ensureLicense() (license.Status, error) {
+	cfg := license.Config{
+		Server:         env("USCREEN_LICENSE_SERVER"),
+		LicenseKey:     env("USCREEN_LICENSE_KEY"),
+		DeviceID:       deviceid.Machine(),
+		DeviceName:     hostname(),
+		PublicKey:      env("USCREEN_LICENSE_PUBKEY"),
+		StateDir:       env("USCREEN_LICENSE_DIR"),
+		ActivationPath: env("USCREEN_LICENSE_ACTIVATION"),
+	}
+	if cfg.PublicKey == "" {
+		if mygo.IsDev() && os.Getenv("USCREEN_LICENSE_ENFORCE") != "1" {
+			log.Println("license: no configuration; running unlicensed (development only)")
+			return license.Status{}, nil
+		}
+		return license.Status{}, errors.New("license not configured: set USCREEN_LICENSE_PUBKEY and an activation source (USCREEN_LICENSE_SERVER or USCREEN_LICENSE_ACTIVATION)")
+	}
+	if cfg.ActivationPath == "" {
+		cfg.ActivationPath = defaultActivationPath()
+	}
+
+	st, err := license.EnsureValid(cfg)
+	if err != nil {
+		return license.Status{}, err
+	}
+	log.Printf("license: %s, device %s, valid until %s", st.LicenseKey, st.DeviceID, st.ValidUntil.Format(time.RFC3339))
+	return st, nil
+}
+
+// defaultActivationPath picks up an offline activation file shipped beside
+// the executable (or in resources/ during development), if one exists.
+func defaultActivationPath() string {
+	candidates := []string{"resources/activation.json"}
+	if exe, err := os.Executable(); err == nil {
+		candidates = append(candidates, filepath.Join(filepath.Dir(exe), "resources", "activation.json"))
+	}
+	for _, path := range candidates {
+		if _, err := os.Stat(path); err == nil {
+			return path
+		}
+	}
+	return ""
+}
+
+func env(key string) string { return os.Getenv(key) }
+
+func hostname() string {
+	h, err := os.Hostname()
+	if err != nil {
+		return ""
+	}
+	return h
+}
+
 func main() {
+	st, err := ensureLicense()
+	if err != nil {
+		log.Fatalf("license check failed: %v", err)
+	}
+
 	mygo.Bind(Showcase{})
+	mygo.Bind(Licensing{status: st})
 
 	mygo.App.WhenReady(func() {
 		win := mygo.NewWindow(mygo.WindowOptions{
