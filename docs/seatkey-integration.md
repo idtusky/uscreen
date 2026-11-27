@@ -264,7 +264,25 @@ Windows 解析示例（`exec.Command("reg", "query", ...)` 输出含 `MachineGui
 用正则取 UUID 段即可）；macOS 同理解析 `"IOPlatformUUID" = "xxxx"`。
 Linux 直接 `os.ReadFile("/etc/machine-id")`，`strings.TrimSpace`。
 
-### 4.3 注意事项
+### 4.3 现成的命令：`cmd/deviceid`（已落地）
+
+uscreen 仓库已经把这个指纹做成可执行命令，不需要你记 Go 代码：
+
+```bash
+cd /Users/huangke/source2027/uscreen
+go run ./cmd/deviceid        # 输出 32 位 hex 设备 ID（即 device_id）
+go run ./cmd/deviceid -raw   # 输出原始平台指纹（MachineGuid / IOPlatformUUID / machine-id）
+
+# 或直接编出各平台可执行文件分发到每台 kiosk
+GOOS=windows go build -o deviceid.exe ./cmd/deviceid
+GOOS=linux   go build -o deviceid    ./cmd/deviceid
+```
+
+把输出的 32 位 hex 填进 `license.json` 的 `device_id`（或发给管理员在 seatkey 管理台
+核对设备）。实现位于 `internal/deviceid`（纯 Go 无 cgo，桌面三平台开箱即用；
+Android/iOS/Web 按 4.2 表需原生模块/前端，当前版本在那些平台返回空并带注释警示）。
+
+### 4.4 注意事项
 
 - **改动即重新激活**：换主板/重装系统/清空 machine-id 会让 ID 变化，需管理员给该终端
   重新激活（释放旧席位或发新许可）。kiosk 部署后不要轻易重装系统。
