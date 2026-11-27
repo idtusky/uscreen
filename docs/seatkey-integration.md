@@ -266,21 +266,55 @@ Linux 直接 `os.ReadFile("/etc/machine-id")`，`strings.TrimSpace`。
 
 ### 4.3 现成的命令：`cmd/deviceid`（已落地）
 
-uscreen 仓库已经把这个指纹做成可执行命令，不需要你记 Go 代码：
+uscreen 仓库已经把这个指纹做成可执行命令，不需要你记 Go 代码。
+
+**构建与运行**
 
 ```bash
 cd /Users/huangke/source2027/uscreen
-go run ./cmd/deviceid        # 输出 32 位 hex 设备 ID（即 device_id）
-go run ./cmd/deviceid -raw   # 输出原始平台指纹（MachineGuid / IOPlatformUUID / machine-id）
 
-# 或直接编出各平台可执行文件分发到每台 kiosk
+go run ./cmd/deviceid          # 默认输出：32 位小写 hex 的 device_id（裸值，便于脚本/配置文件直接消费）
+go run ./cmd/deviceid -raw     # 输出原始平台指纹：MachineGuid / IOPlatformUUID / machine-id
+
+go run ./cmd/deviceid -h       # 查看参数说明
+
+# 编出各平台可执行文件，分发到每台 kiosk 直接运行
 GOOS=windows go build -o deviceid.exe ./cmd/deviceid
 GOOS=linux   go build -o deviceid    ./cmd/deviceid
 ```
 
-把输出的 32 位 hex 填进 `license.json` 的 `device_id`（或发给管理员在 seatkey 管理台
-核对设备）。实现位于 `internal/deviceid`（纯 Go 无 cgo，桌面三平台开箱即用；
-Android/iOS/Web 按 4.2 表需原生模块/前端，当前版本在那些平台返回空并带注释警示）。
+**各平台示例输出**
+
+```text
+# macOS（本机实测，2019+ Intel / Apple Silicon 行为一致；raw 是 IOKit 的 IOPlatformUUID）
+$ deviceid
+2330a9d842c7a44e913179e0b448d557
+$ deviceid -raw
+3B342241-D6A6-5EE3-AA68-2E6E36BDCE3B
+
+# Windows（示例值：默认输出为同一格式的 32 位 hex；raw 是注册表 MachineGuid，
+# 形如 12345678-9abc-def0-1234-56789abcdef0，不带花括号）
+$ deviceid.exe
+1a2b3c4d5e6f708192a3b4c5d6e7f8090   # 示例：以实际机器输出为准
+$ deviceid.exe -raw
+12345678-9abc-def0-1234-56789abcdef0   # 示例：真实值随机器而异
+
+# Linux（示例值：raw 是 /etc/machine-id 的 32 位内容；回退 /var/lib/dbus/machine-id）
+$ ./deviceid
+0f1e2d3c4b5a69788796a5b4c3d2e1f0   # 示例：以实际机器输出为准
+$ ./deviceid -raw
+0f1e2d3c4b5a69788796a5b4c3d2e1f0   # systemd 发行版通常正等于默认输出
+```
+
+> Windows / Linux 的输出按机器而异，上面的值只展示格式与长度（32 位 hex），
+> 请以目标机器上运行的实际输出为准。macOS 输出为本开发机实测值。
+
+**用途**：把输出的 32 位 hex 填进部署机 `license.json` 的 `device_id`（或发给管理员在
+seatkey 管理台「激活设备」列表核对：`democli activate --device <该值>` 后，管理台设备
+行的 Device ID 即与它一致）。同机多次运行/重启结果不变；换主板或重装系统会变，需重新激活。
+
+实现位于 `internal/deviceid`（纯 Go 无 cgo，桌面三平台开箱即用；Android/iOS/Web 按
+4.2 表需原生模块/前端，当前版本在那些平台返回空并带注释警示，不能直接用）。
 
 ### 4.4 注意事项
 
