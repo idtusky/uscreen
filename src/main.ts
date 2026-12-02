@@ -109,6 +109,23 @@ let mode: Mode = "image";
 let imageIndex = 0;
 let lastOrb: HTMLButtonElement | undefined;
 
+// Carousel: images advance on their own every 5s, looping back via
+// stepImage's wrap-around. Manual picks reset the clock so the viewer
+// isn't jumped right after choosing. One image or video mode: no timer.
+const CAROUSEL_MS = 5000;
+let carouselTimer: number | undefined;
+
+function startCarousel() {
+  stopCarousel();
+  if (!current || mode !== "image" || current.images.length <= 1) return;
+  carouselTimer = window.setInterval(() => stepImage(1), CAROUSEL_MS);
+}
+
+function stopCarousel() {
+  window.clearInterval(carouselTimer);
+  carouselTimer = undefined;
+}
+
 function openDetail(index: number) {
   const domain = domains[index];
   if (!domain) return;
@@ -152,6 +169,7 @@ function buildThumbs() {
     button.addEventListener("click", () => {
       imageIndex = index;
       renderMedia();
+      startCarousel();
     });
     thumbs.append(button);
   });
@@ -177,9 +195,11 @@ function renderMedia() {
     thumbs.querySelectorAll("button").forEach((button, index) => {
       button.classList.toggle("on", index === imageIndex);
     });
+    startCarousel();
     return;
   }
 
+  stopCarousel();
   counter.hidden = true;
   if (!video.src) video.src = current.video;
   video.play().catch(() => {
@@ -197,6 +217,7 @@ function stepImage(delta: number) {
 function closeDetail() {
   overlay.classList.remove("open");
   document.body.classList.remove("locked");
+  stopCarousel();
   video.pause();
   video.removeAttribute("src");
   video.load();
@@ -209,8 +230,14 @@ function closeDetail() {
 
 $("#close").addEventListener("click", closeDetail);
 overlay.querySelector("[data-close]")?.addEventListener("click", closeDetail);
-prev.addEventListener("click", () => stepImage(-1));
-next.addEventListener("click", () => stepImage(1));
+prev.addEventListener("click", () => {
+  stepImage(-1);
+  startCarousel();
+});
+next.addEventListener("click", () => {
+  stepImage(1);
+  startCarousel();
+});
 tabImage.addEventListener("click", () => {
   if (mode === "image") return;
   mode = "image";
@@ -254,8 +281,10 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "ArrowLeft") {
     event.preventDefault();
     stepImage(-1);
+    startCarousel();
   } else if (event.key === "ArrowRight") {
     event.preventDefault();
     stepImage(1);
+    startCarousel();
   }
 });
