@@ -258,6 +258,9 @@ func main() {
 			Frameless:       true,
 			BackgroundColor: "#020a17",
 			URL:             "/",
+			// Kiosk showcase: media autoplays with sound (video loops in the
+			// detail panel without a user gesture).
+			Page: mygo.PageOptions{Autoplay: mygo.AutoplayAllow},
 		})
 		go func() {
 			t := time.NewTicker(time.Second)
