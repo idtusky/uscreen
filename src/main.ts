@@ -15,6 +15,7 @@ const number = new Intl.NumberFormat("zh-CN");
 const toast = $("#toast");
 const toastText = $("#toast-text");
 let motionPaused = motionQuery.matches;
+let motionUserPaused = false;
 let toastTimer = 0;
 
 function showToast(message: string) {
@@ -152,7 +153,7 @@ const orbs: HTMLButtonElement[] = domains.map((domain, index) => {
 
 function restartTourProgress() {
   tourProgress.classList.remove("running");
-  if (!tourEnabled || motionPaused || current || document.hidden) return;
+  if (!tourEnabled || motionUserPaused || current || document.hidden) return;
   void tourProgress.offsetWidth;
   tourProgress.classList.add("running");
 }
@@ -165,7 +166,7 @@ function stopTour() {
 
 function startTour() {
   stopTour();
-  if (!tourEnabled || motionPaused || current || document.hidden || domains.length < 2) return;
+  if (!tourEnabled || motionUserPaused || current || document.hidden || domains.length < 2) return;
   restartTourProgress();
   tourTimer = window.setInterval(() => {
     setActive(activeIndex + 1);
@@ -176,7 +177,7 @@ function startTour() {
 function pauseTourForInteraction() {
   stopTour();
   window.clearTimeout(interactionTimer);
-  if (!tourEnabled || motionPaused) return;
+  if (!tourEnabled || motionUserPaused) return;
   interactionTimer = window.setTimeout(startTour, INTERACTION_IDLE_MS);
 }
 
@@ -187,8 +188,12 @@ function updateTourButton() {
 }
 
 function setMotionPaused(paused: boolean) {
-  motionPaused = paused;
-  document.body.classList.toggle("motion-paused", paused);
+  motionUserPaused = paused;
+  // Decorative effects follow the manual toggle and the OS reduced-motion
+  // setting; autoplay (tour, image carousel) follows the manual toggle only,
+  // so a kiosk machine with system animations disabled still auto-advances.
+  motionPaused = paused || motionQuery.matches;
+  document.body.classList.toggle("motion-paused", motionPaused);
   const button = $<HTMLButtonElement>("#motion-toggle");
   const label = paused ? "恢复动效" : "暂停动效";
   button.setAttribute("aria-label", label);
@@ -208,7 +213,7 @@ $<HTMLButtonElement>("#tour-toggle").addEventListener("click", () => {
   tourEnabled = !tourEnabled;
   updateTourButton();
   if (tourEnabled) {
-    if (motionPaused) {
+    if (motionUserPaused) {
       showToast("自动巡展已开启，恢复动效后开始");
     } else {
       setActive(activeIndex + 1);
@@ -222,8 +227,8 @@ $<HTMLButtonElement>("#tour-toggle").addEventListener("click", () => {
 });
 
 $<HTMLButtonElement>("#motion-toggle").addEventListener("click", () => {
-  setMotionPaused(!motionPaused);
-  showToast(motionPaused ? "环境动效与自动播放已暂停" : "环境动效与自动播放已恢复");
+  setMotionPaused(!motionUserPaused);
+  showToast(motionUserPaused ? "环境动效与自动播放已暂停" : "环境动效与自动播放已恢复");
 });
 
 async function toggleFullscreen() {
@@ -315,7 +320,7 @@ function stopCarousel() {
 
 function startCarousel() {
   stopCarousel();
-  if (!current || mode !== "image" || current.images.length <= 1 || carouselPaused || motionPaused || document.hidden || !overlay.classList.contains("open")) return;
+  if (!current || mode !== "image" || current.images.length <= 1 || carouselPaused || motionUserPaused || document.hidden || !overlay.classList.contains("open")) return;
   void carouselProgress.offsetWidth;
   carouselProgress.classList.add("playing");
   carouselTimer = window.setInterval(() => stepImage(1), CAROUSEL_MS);
@@ -604,7 +609,7 @@ window.addEventListener("keydown", (event) => {
     }
     if (event.key.toLowerCase() === "m") {
       event.preventDefault();
-      setMotionPaused(!motionPaused);
+      setMotionPaused(!motionUserPaused);
       return;
     }
     if (event.key.toLowerCase() === "a") {
@@ -658,4 +663,4 @@ window.setTimeout(() => {
 setActive(0);
 updateTourButton();
 updateCarouselButton();
-setMotionPaused(motionPaused);
+setMotionPaused(false);
