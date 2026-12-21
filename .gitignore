@@ -19,3 +19,12 @@ mygo-update.key
 # machine-local.
 keys/private.seed
 .uscreen-license/
+
+# Scripted verification scratch and evidence (verify-uscreen skill).
+/.verify/
+
+# Personal / local-only pstack model routing.
+/.pstack/
+
+# Personal research notes.
+/docs/seatkey-research.md

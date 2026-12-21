@@ -1,0 +1,5 @@
+{
+  "Replace": {
+    "internal/license/zz_fv_startup_overlay_test.go": ".agents/skills/license-offline-startup-verification/fv_license_startup_test.go"
+  }
+}

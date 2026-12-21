@@ -1,0 +1,53 @@
+=== RUN   TestFVOfflineStartupSoundness
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=absent file=wrong-device revocations=absent (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=absent file=wrong-device revocations=hit (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=absent file=wrong-device revocations=stale (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=absent file=wrong-device revocations=other-license (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=absent file=wrong-device revocations=revoked-at-equals-issued (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=absent revocations=absent (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=absent revocations=hit (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=absent revocations=stale (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=absent revocations=other-license (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=absent revocations=revoked-at-equals-issued (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=valid revocations=hit (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=expired revocations=absent (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=expired revocations=hit (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=expired revocations=stale (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=expired revocations=other-license (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=expired revocations=revoked-at-equals-issued (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=bad-signature revocations=absent (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=bad-signature revocations=hit (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=bad-signature revocations=stale (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=bad-signature revocations=other-license (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=bad-signature revocations=revoked-at-equals-issued (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=wrong-license revocations=absent (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=wrong-license revocations=hit (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=wrong-license revocations=stale (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=wrong-license revocations=other-license (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=wrong-license revocations=revoked-at-equals-issued (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=wrong-device revocations=absent (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=wrong-device revocations=hit (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=wrong-device revocations=stale (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=wrong-device revocations=other-license (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:320: SOUNDNESS: offline restart ACCEPTED an activation that is not valid: cache=wrong-device file=wrong-device revocations=revoked-at-equals-issued (EnsureValid returned nil)
+    zz_fv_startup_overlay_test.go:326: soundness: checked 324 offline startup states, want accept in 66, accepted 77
+--- FAIL: TestFVOfflineStartupSoundness (0.31s)
+=== RUN   TestFVOfflineStartupAvailability
+    zz_fv_startup_overlay_test.go:356: AVAILABILITY: valid activation ignored: cache=expired file=valid revocations=absent -> EnsureValid error: license expired: valid until 2026-12-20T20:54:52+08:00
+    zz_fv_startup_overlay_test.go:356: AVAILABILITY: valid activation ignored: cache=expired file=valid revocations=stale -> EnsureValid error: license expired: valid until 2026-12-20T20:54:52+08:00
+    zz_fv_startup_overlay_test.go:356: AVAILABILITY: valid activation ignored: cache=expired file=valid revocations=other-device -> EnsureValid error: license expired: valid until 2026-12-20T20:54:52+08:00
+    zz_fv_startup_overlay_test.go:356: AVAILABILITY: valid activation ignored: cache=expired file=valid revocations=other-license -> EnsureValid error: license expired: valid until 2026-12-20T20:54:52+08:00
+    zz_fv_startup_overlay_test.go:356: AVAILABILITY: valid activation ignored: cache=expired file=valid revocations=revoked-at-equals-issued -> EnsureValid error: license expired: valid until 2026-12-20T20:54:52+08:00
+    zz_fv_startup_overlay_test.go:356: AVAILABILITY: valid activation ignored: cache=expired file=valid revocations=mixed-no-hit -> EnsureValid error: license expired: valid until 2026-12-20T20:54:52+08:00
+    zz_fv_startup_overlay_test.go:361: ... 20 availability violations in total
+    zz_fv_startup_overlay_test.go:365: availability violations by cached slot: cache=expired -> 6 states
+    zz_fv_startup_overlay_test.go:365: availability violations by cached slot: cache=bad-signature -> 6 states
+    zz_fv_startup_overlay_test.go:365: availability violations by cached slot: cache=wrong-license -> 6 states
+    zz_fv_startup_overlay_test.go:365: availability violations by cached slot: cache=wrong-device -> 2 states
+    zz_fv_startup_overlay_test.go:368: availability: checked 324 offline startup states, 20 violations
+--- FAIL: TestFVOfflineStartupAvailability (0.27s)
+=== RUN   TestFVCheckRevocationsDirect
+--- PASS: TestFVCheckRevocationsDirect (0.00s)
+FAIL
+FAIL	uscreen/internal/license	1.071s
+FAIL
