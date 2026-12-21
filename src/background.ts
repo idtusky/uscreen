@@ -12,6 +12,12 @@ interface Point {
   a: number;
 }
 
+interface Ripple {
+  x: number;
+  y: number;
+  age: number;
+}
+
 export function startBackground(canvas: HTMLCanvasElement): () => void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return () => {};
@@ -21,7 +27,9 @@ export function startBackground(canvas: HTMLCanvasElement): () => void {
   let width = 0;
   let height = 0;
   let points: Point[] = [];
+  let ripples: Ripple[] = [];
   let raf = 0;
+  let paused = false;
   let last = performance.now();
 
   const resize = () => {
@@ -91,6 +99,30 @@ export function startBackground(canvas: HTMLCanvasElement): () => void {
       ctx.fillStyle = `rgba(125, 211, 252, ${p.a})`;
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
+
+      const pointerDistance = Math.hypot(p.x - pointer.x, p.y - pointer.y);
+      if (pointerDistance < 170) {
+        ctx.strokeStyle = `rgba(103, 232, 249, ${(1 - pointerDistance / 170) * 0.28})`;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(pointer.x, pointer.y);
+        ctx.stroke();
+      }
+    }
+
+    ripples = ripples.filter((ripple) => ripple.age < 900);
+    for (const ripple of ripples) {
+      ripple.age += dt;
+      const progress = ripple.age / 900;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = `rgba(103, 232, 249, ${(1 - progress) * 0.32})`;
+      ctx.beginPath();
+      ctx.arc(ripple.x, ripple.y, 12 + ripple.age * 0.15, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - progress) * 0.12})`;
+      ctx.beginPath();
+      ctx.arc(ripple.x, ripple.y, 6 + ripple.age * 0.1, 0, Math.PI * 2);
+      ctx.stroke();
     }
   };
 
@@ -109,11 +141,26 @@ export function startBackground(canvas: HTMLCanvasElement): () => void {
     pointer.x = -1e4;
     pointer.y = -1e4;
   };
+  const onPointerDown = (event: PointerEvent) => {
+    if (reduce || paused) return;
+    ripples.push({ x: event.clientX, y: event.clientY, age: 0 });
+    if (ripples.length > 5) ripples.shift();
+  };
+  const onMotion = (event: Event) => {
+    paused = (event as CustomEvent<{ paused: boolean }>).detail.paused;
+    if (paused) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    } else if (!document.hidden && !reduce && !raf) {
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    }
+  };
   const onVisibility = () => {
     if (document.hidden) {
       cancelAnimationFrame(raf);
       raf = 0;
-    } else if (!raf && !reduce) {
+    } else if (!raf && !reduce && !paused) {
       last = performance.now();
       raf = requestAnimationFrame(loop);
     }
@@ -122,7 +169,9 @@ export function startBackground(canvas: HTMLCanvasElement): () => void {
   resize();
   window.addEventListener("resize", resize);
   window.addEventListener("pointermove", onPointer, { passive: true });
+  window.addEventListener("pointerdown", onPointerDown, { passive: true });
   window.addEventListener("pointerleave", onLeave);
+  window.addEventListener("showcase:motion", onMotion);
   document.addEventListener("visibilitychange", onVisibility);
 
   if (reduce) {
@@ -135,7 +184,9 @@ export function startBackground(canvas: HTMLCanvasElement): () => void {
     cancelAnimationFrame(raf);
     window.removeEventListener("resize", resize);
     window.removeEventListener("pointermove", onPointer);
+    window.removeEventListener("pointerdown", onPointerDown);
     window.removeEventListener("pointerleave", onLeave);
+    window.removeEventListener("showcase:motion", onMotion);
     document.removeEventListener("visibilitychange", onVisibility);
   };
 }
