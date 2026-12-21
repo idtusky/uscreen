@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"log"
 	"math"
 	"os"
@@ -197,11 +196,12 @@ func ensureLicense() (license.Status, error) {
 		ActivationPath: env("USCREEN_LICENSE_ACTIVATION"),
 	}
 	if cfg.PublicKey == "" {
-		if mygo.IsDev() && os.Getenv("USCREEN_LICENSE_ENFORCE") != "1" {
-			log.Println("license: no configuration; running unlicensed (development only)")
-			return license.Status{}, nil
-		}
-		return license.Status{}, errors.New("license not configured: set USCREEN_LICENSE_PUBKEY and an activation source (USCREEN_LICENSE_SERVER or USCREEN_LICENSE_ACTIVATION)")
+		// 0.2.0 ships unlicensed for demo distribution: no key configured means
+		// the kiosk just runs. Configure USCREEN_LICENSE_PUBKEY plus an
+		// activation source (USCREEN_LICENSE_SERVER or
+		// USCREEN_LICENSE_ACTIVATION) to enforce licensing again.
+		log.Println("license: no public key configured; running unlicensed")
+		return license.Status{}, nil
 	}
 	if cfg.ActivationPath == "" {
 		cfg.ActivationPath = defaultActivationPath()
