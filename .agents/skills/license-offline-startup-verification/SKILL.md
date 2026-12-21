@@ -96,8 +96,8 @@ the 9 list variants through `CheckRevocations` directly.
 
 ## Coverage record
 
-**Sync commit: `7a85418a77992ef33ee3864f31f039c8f2c80d77`** (HEAD when the
-check was last run and confirmed to describe the code, 2026-12-20). The
+**Sync commit: `9bae5deda3707ce27edab5412bc53f753c50374d`** (HEAD when the
+check was last run and confirmed to describe the code, 2026-12-21). The
 covered files below equal HEAD; unrelated files were dirty in the working
 tree and are not part of this check.
 
@@ -123,7 +123,7 @@ match, device match or `*`.
 An empty result means the covered files still equal the sync commit:
 
 ```sh
-git diff --name-only 7a85418a77992ef33ee3864f31f039c8f2c80d77 -- internal/license docs/seatkey-integration.md
+git diff --name-only 9bae5deda3707ce27edab5412bc53f753c50374d -- internal/license docs/seatkey-integration.md
 git status --short internal/license
 ```
 
