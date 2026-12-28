@@ -4,22 +4,36 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  check:
+  go:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-      - name: Typecheck and build the frontend
-        run: bun run build:web
+          cache: true
+      - name: Lint (golangci-lint)
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+      - name: Test (race)
+        run: go test -race ./...
+      - name: Coverage gate (internal packages)
+        run: |
+          go test -covermode=atomic -coverprofile=coverage.out ./internal/...
+          total=$(go tool cover -func=coverage.out | awk '/total:/ {print substr($3, 1, length($3)-1)}')
+          echo "internal coverage: ${total}%"
+          awk -v t="$total" 'BEGIN { exit (t < 70) }' || { echo "coverage ${total}% < 70%"; exit 1; }
       - name: Vet and build
         run: |
           go vet ./...
@@ -29,3 +43,18 @@ jobs:
           GOOS=darwin GOARCH=arm64 go build ./...
           GOOS=windows GOARCH=amd64 go build ./...
           GOOS=linux GOARCH=amd64 go build ./...
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Lint
+        run: bun run lint
+      - name: Typecheck
+        run: bun run typecheck
+      - name: Unit tests
+        run: bun run test
+      - name: Build web
+        run: bun run build:web

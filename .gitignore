@@ -28,3 +28,16 @@ keys/private.seed
 
 # Personal research notes.
 /docs/seatkey-research.md
+
+# Built app binary at repo root (release builds go to build/).
+/uscreen
+
+# Test / coverage artifacts.
+/coverage.out
+/coverage.html
+/coverage/
+
+# Local env files.
+.env
+.env.local
+.env.*.local

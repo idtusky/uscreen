@@ -105,7 +105,7 @@ func cmdKeygen(args []string) error {
 	if err := os.WriteFile(seedPath, []byte(seed+"\n"), 0o600); err != nil {
 		return err
 	}
-	if err := os.WriteFile(pubPath, []byte(license.EncodePublicKey(pub)+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(pubPath, []byte(license.EncodePublicKey(pub)+"\n"), 0o644); err != nil { //nolint:gosec // public key, not a secret
 		return err
 	}
 
@@ -326,7 +326,7 @@ func readSeed(path string) (string, error) {
 	if v := os.Getenv("USCREEN_LICENSE_SEED"); v != "" {
 		return v, nil
 	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // path is a CLI argument
 	if err != nil {
 		return "", fmt.Errorf("read seed (run `license keygen` first): %w", err)
 	}
@@ -338,7 +338,7 @@ func readPubkey(path string) (ed25519.PublicKey, error) {
 	if v := os.Getenv("USCREEN_LICENSE_PUBKEY"); v != "" {
 		raw = v
 	} else {
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) //nolint:gosec // path is a CLI argument
 		if err != nil {
 			return nil, err
 		}
@@ -349,7 +349,7 @@ func readPubkey(path string) (ed25519.PublicKey, error) {
 
 func readEnvelope(path string) (license.Envelope, error) {
 	var env license.Envelope
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // path is a CLI argument
 	if err != nil {
 		return env, err
 	}

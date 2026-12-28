@@ -1,0 +1,3 @@
+# Tests are executable specs: changing/weakening them needs the owner's review.
+*_test.go @idtusky
+src/**/*.test.ts @idtusky

@@ -67,11 +67,11 @@ export const previewDomains: Domain[] = [
 ];
 
 const startedAt = Date.now();
+const pad = (value: number) => String(value).padStart(2, "0");
 
 export function previewPulse(): Pulse {
   const elapsed = (Date.now() - startedAt) / 1000;
   const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, "0");
   const weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
   return {
     clock: `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
