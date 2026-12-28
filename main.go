@@ -181,10 +181,10 @@ func (l Licensing) Status() license.Status { return l.status }
 // expiry); kiosks subscribe to update their badge without a full reload.
 var LicenseStatus = mygo.NewEvent[license.Status]("license-status")
 
-// ensureLicense runs the startup check. With USCREEN_LICENSE_PUBKEY and an
-// activation source (online server or a pre-placed offline file) it enforces
-// the license. Without any configuration it only runs in development:
-// packaged builds refuse to start unlicensed.
+// ensureLicense runs the startup check. With USCREEN_LICENSE_PUBKEY set
+// (plus an activation source: online server or a pre-placed offline file) it
+// enforces the license and fails startup on any error. Without the public
+// key, licensing is disabled entirely — packaged builds run unlicensed too.
 func ensureLicense() (license.Status, error) {
 	cfg := license.Config{
 		Server:         env("USCREEN_LICENSE_SERVER"),

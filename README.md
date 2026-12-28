@@ -103,7 +103,7 @@ docs/seatkey-integration.md  seatkey 运行、验证与接入指南
 
 ## 授权
 
-uscreen 启动时会校验许可证（Ed25519 签名信封 + 签名吊销清单）。两种签发来源共用同一种文件格式：
+配置 `USCREEN_LICENSE_PUBKEY` 后，uscreen 启动时会校验许可证（Ed25519 签名信封 + 签名吊销清单）；未配置公钥时不校验、直接运行（见下）。两种签发来源共用同一种文件格式：
 
 ```bash
 # 1) 生成本机设备 ID（填进许可证配置）
@@ -125,7 +125,7 @@ USCREEN_LICENSE_ACTIVATION=activation.json \
 在线模式（seatkeyd）只需把 `USCREEN_LICENSE_ACTIVATION` 换成 `USCREEN_LICENSE_SERVER=http://seatkeyd:8080`，启动时激活/续期、7 天宽限、自动拉取吊销清单。
 详细说明（含 seatkey 管理台 Offline activation 面板的对接）见 [docs/seatkey-integration.md](docs/seatkey-integration.md)。
 
-开发模式下未配置许可证会打印警告并放行；打包产物未配置则拒绝启动（可用 `USCREEN_LICENSE_ENFORCE=1` 在开发时强制校验）。
+未配置 `USCREEN_LICENSE_PUBKEY` 时**不校验授权、直接运行**（打包产物同样如此，启动日志打印 `license: no public key configured; running unlicensed`）。配置了公钥但没有可用的激活文件/在线服务、或验签/设备/过期/吊销校验失败时，启动会报错退出。
 
 ## 替换素材
 

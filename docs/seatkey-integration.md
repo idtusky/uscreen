@@ -151,14 +151,13 @@ seatkey 仓库或任何第三方包。
 
 | 变量 | 必填 | 说明 |
 |---|---|---|
-| `USCREEN_LICENSE_PUBKEY` | 是* | 服务端/签发方公钥（base64，`keys/public.pub` 的内容） |
+| `USCREEN_LICENSE_PUBKEY` | 否* | 服务端/签发方公钥（base64，`keys/public.pub` 的内容）；配置后才启用授权校验 |
 | `USCREEN_LICENSE_KEY` | 否 | 许可证号；设置后与令牌内的 license_key 对账 |
 | `USCREEN_LICENSE_SERVER` | 否 | seatkeyd 地址（在线模式）；与 `ACTIVATION` 二选一 |
 | `USCREEN_LICENSE_ACTIVATION` | 否 | 预置离线激活文件路径（离线模式） |
 | `USCREEN_LICENSE_DIR` | 否 | 缓存目录（默认 exe 同目录 `.uscreen-license`） |
-| `USCREEN_LICENSE_ENFORCE=1` | 否 | 开发模式下也强制校验 |
 
-*未配置公钥时：开发模式打印警告并放行；打包产物拒绝启动。
+*未配置公钥时：不校验授权、直接运行（打包产物同样如此，启动日志打印 `license: no public key configured; running unlicensed`）。配置公钥后，缺少可用激活源或任一校验失败都会拒绝启动。
 
 启动校验顺序（`internal/license.EnsureValid`，与 seatkey 语义一致）：
 
