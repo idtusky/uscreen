@@ -127,7 +127,7 @@ func (c *client) ensureValid(now time.Time) (Status, error) {
 	// it and refresh the revocation list; on any failure we keep what we have
 	// and fall through to the offline checks.
 	if c.cfg.Server != "" {
-		if env, err := c.refreshOnline(now); err == nil {
+		if env, err := c.refreshOnline(); err == nil {
 			cached = &env
 			_ = c.fetchRevocations() // best effort; the local copy is still checked
 		} else if cached == nil {
@@ -196,7 +196,7 @@ func (c *client) loadCachedActivation() (*Envelope, error) {
 // refreshOnline asks the server for a fresh token: validate for an existing
 // activation, activate as a fallback (e.g. after the seat was freed and
 // re-activated). Both answers are signature-checked before being cached.
-func (c *client) refreshOnline(now time.Time) (Envelope, error) {
+func (c *client) refreshOnline() (Envelope, error) {
 	attempts := []string{"/v1/validate"}
 	if env, err := c.loadCachedActivation(); err == nil && env != nil {
 		// A cached offline activation was never registered with this server:
@@ -299,7 +299,7 @@ func (c *client) loadRevocations() (*Envelope, error) {
 
 func readEnvelope(path string) (Envelope, error) {
 	var env Envelope
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // path is inside the local state directory
 	if err != nil {
 		return env, err
 	}

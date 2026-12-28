@@ -139,16 +139,18 @@ func TestEnsureValidDeviceMismatch(t *testing.T) {
 func TestEnsureValidTamperedActivation(t *testing.T) {
 	f := newFixture(t)
 	now := time.Now()
-	env := f.activation(t, f.token(now))
 	// Re-sign with a different key: the payload stays, the signature is wrong.
 	other := newFixture(t)
-	env, _ = Sign(other.priv, f.token(now))
+	env, err := Sign(other.priv, f.token(now))
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	dir := t.TempDir()
 	cfg := f.cfg(dir, now)
 	cfg.ActivationPath = writeActivation(t, t.TempDir(), env)
 
-	_, err := EnsureValid(cfg)
+	_, err = EnsureValid(cfg)
 	if err == nil || !errors.Is(err, ErrInvalidSignature) {
 		t.Fatalf("got %v, want ErrInvalidSignature", err)
 	}

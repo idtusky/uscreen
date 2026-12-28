@@ -8,7 +8,13 @@ permissions:
   contents: write # the draft release and its uploads
 
 jobs:
+  # Reuse the full CI gate (lint, tests, typecheck, cross-compile) before any
+  # release artifact is drafted or uploaded.
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   draft-release:
+    needs: ci
     runs-on: ubuntu-latest
     steps:
       - name: Create the draft release

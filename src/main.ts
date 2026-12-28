@@ -3,6 +3,7 @@ import { Showcase, events } from "./mygo";
 import type { Domain, Overview, Pulse } from "./mygo";
 import { startBackground } from "./background";
 import { previewDomains, previewOverview, previewPulse } from "./web-preview";
+import { splitTitle, wrappedIndex } from "./lib/slide";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -87,19 +88,9 @@ let tourTimer: number | undefined;
 let interactionTimer: number | undefined;
 let tourEnabled = !motionQuery.matches;
 
-function splitTitle(title: string): string {
-  if (title.length <= 2) return title;
-  const half = Math.ceil(title.length / 2);
-  return `${title.slice(0, half)}<br>${title.slice(half)}`;
-}
-
-function wrappedIndex(index: number): number {
-  return (index + domains.length) % domains.length;
-}
-
 function setActive(index: number) {
   if (!domains.length) return;
-  activeIndex = wrappedIndex(index);
+  activeIndex = wrappedIndex(index, domains.length);
   const domain = domains[activeIndex]!;
   orbs.forEach((orb, orbIndex) => orb.classList.toggle("active", orbIndex === activeIndex));
   links.forEach((link, linkIndex) => link.classList.toggle("active", linkIndex === activeIndex));
@@ -292,7 +283,6 @@ window.addEventListener("pointerdown", (event) => {
 const overlay = $("#overlay");
 const screen = $("#screen");
 const panel = $("#panel");
-const viewport = $("#viewport");
 const image = $<HTMLImageElement>("#d-image");
 const video = $<HTMLVideoElement>("#d-video");
 const thumbs = $("#thumbs");
@@ -418,10 +408,10 @@ function stepImage(delta: number) {
 }
 
 function updateDomain(index: number, animate: boolean) {
-  const domain = domains[wrappedIndex(index)];
+  const domain = domains[wrappedIndex(index, domains.length)];
   if (!domain) return;
   stopCarousel();
-  currentIndex = wrappedIndex(index);
+  currentIndex = wrappedIndex(index, domains.length);
   current = domain;
   lastOrb = orbs[currentIndex];
   mode = "image";
